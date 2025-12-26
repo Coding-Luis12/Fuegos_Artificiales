@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Noche Estrellada ✨</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at bottom, #0a0a2a, #000);
+}
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+.mensaje {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 4rem;
+  text-align: center;
+  z-index: 10;
+  font-family: 'Great Vibes', cursive;
+  text-shadow: 0 0 15px gold;
+  pointer-events: none;
+  animation: flotar 4s ease-in-out infinite;
+}
+@keyframes flotar {
+  0%,100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -52%) scale(1.05); }
+}
+@media (max-width:768px) {
+  .mensaje {
+    font-size: 2.5rem;
+    padding: 0 1rem;
+  }
+}
+
+.luna {
+  position: fixed;
+  top: 20%;
+  left: 82%;
+  font-size: 150px; /* tamaño grande en PC */
+  z-index: 5;
+  pointer-events: none;
+  text-shadow: 0 0 20px #fff9d6; 
+  animation: flotarLuna 6s ease-in-out infinite;
+}
+
+@keyframes flotarLuna {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(5deg); }
+}
+
+@media (max-width:768px) {
+  .luna {
+    font-size: 80px; 
+    top: 15%;
+    left: 70%;
+    text-shadow: 0 0 15px #fff9d6;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="luna">🌕</div>
+
+<div class="mensaje">
+Brillando en la noche, <br>       
+sueños que estallan 
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const esMovil = window.innerWidth < 768;
+
+function ajustarCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  canvas.style.width = innerWidth + "px";
+  canvas.style.height = innerHeight + "px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+ajustarCanvas();
+addEventListener("resize", ajustarCanvas);
+
+let estrellas=[];
+function crearEstrellas(n){
+  estrellas=[];
+  for(let i=0;i<n;i++){
+    estrellas.push({
+      x:Math.random()*innerWidth,
+      y:Math.random()*innerHeight,
+      r:Math.random()*1.5+.3,
+      b:Math.random(),
+      vb:Math.random()*.02+.005,
+      vy:Math.random()*.03+.01
+    });
+  }
+}
+crearEstrellas(esMovil?250:450);
+
+function dibujarEstrellas(){
+  estrellas.forEach(e=>{
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${e.b})`;
+    ctx.fill();
+    e.b+=e.vb;
+    if(e.b>1||e.b<.2) e.vb*=-1;
+    e.y+=e.vy;
+    if(e.y>innerHeight){e.y=0;e.x=Math.random()*innerWidth;}
+  });
+}
+
+let fugaces=[];
+function crearFugaz(){
+  if(fugaces.length>(esMovil?6:12))return;
+  fugaces.push({
+    x:Math.random()*innerWidth,
+    y:Math.random()*innerHeight*.4,
+    vx:Math.random()*8+8,
+    vy:Math.random()*3+2,
+    vida:90
+  });
+}
+function dibujarFugaces(){
+  fugaces.forEach((f,i)=>{
+    ctx.beginPath();
+    ctx.moveTo(f.x,f.y);
+    ctx.lineTo(f.x-f.vx*2,f.y-f.vy*2);
+    ctx.strokeStyle="rgba(255,255,255,.8)";
+    ctx.lineWidth=2;
+    ctx.stroke();
+    f.x+=f.vx;
+    f.y+=f.vy;
+    if(--f.vida<=0) fugaces.splice(i,1);
+  });
+}
+
+class Particula{
+  constructor(x,y,c){
+    this.x=x;this.y=y;this.c=c;
+    this.r=Math.random()*2+1;
+    this.vx=(Math.random()-.5)*6;
+    this.vy=(Math.random()-.5)*6;
+    this.v=100;
+  }
+  a(){this.x+=this.vx;this.y+=this.vy;this.v--;}
+  d(){
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=this.c;
+    ctx.fill();
+  }
+}
+
+let particulas=[];
+const MAXP = esMovil?1200:3000;
+
+function crearFuego(x=Math.random()*innerWidth,y=Math.random()*innerHeight*.6){
+  if(particulas.length>MAXP)return;
+  const c=`hsl(${Math.random()*360},100%,60%)`;
+  for(let i=0;i<(esMovil?160:260);i++){
+    particulas.push(new Particula(x,y,c));
+  }
+}
+
+function animar(){
+  ctx.fillStyle="rgba(0,0,0,.25)";
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+  dibujarEstrellas();
+  dibujarFugaces();
+  particulas.forEach((p,i)=>{
+    p.a();p.d();
+    if(p.v<=0) particulas.splice(i,1);
+  });
+  requestAnimationFrame(animar);
+}
+
+let intFuego = setInterval(crearFuego, esMovil?450:250);
+let intFugaz = setInterval(crearFugaz, esMovil?900:600);
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    clearInterval(intFuego);
+    clearInterval(intFugaz);
+  }else{
+    intFuego=setInterval(crearFuego, esMovil?450:250);
+    intFugaz=setInterval(crearFugaz, esMovil?900:600);
+  }
+});
+
+canvas.addEventListener("click",e=>crearFuego(e.clientX,e.clientY));
+animar();
+</script>
+
+</body>
+</html>
